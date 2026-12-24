@@ -1147,7 +1147,7 @@ def api_block(store: Store, q: dict) -> dict:
     obj = store.one("SELECT name, race_date FROM objective WHERE race_date IS NOT NULL ORDER BY source_path LIMIT 1")
     race_date = obj["race_date"] if obj else None
     races = store.rows("SELECT date, title FROM planned_session WHERE shadowed = 0 AND intensity = 'race' "
-                       "AND IFNULL(status, '') NOT IN ('cancelled', 'moved') ORDER BY date, title")
+                       "AND IFNULL(status, '') NOT IN ('cancelled', 'moved', 'missed') ORDER BY date, title")
     return {**BT.build(weeks, done, race_date, today, obj["name"] if obj else None, planned),
             "tune_ups": BT.tune_ups(races, race_date)}
 

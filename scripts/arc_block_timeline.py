@@ -103,10 +103,10 @@ def block_bridgeable(weeks: List[dict]) -> List[str]:
 
 def tune_ups(sessions: List[dict], race_date: Optional[str]) -> List[dict]:
     """Courses intermédiaires : `sessions` = séances `race` retenues (`date`, `title`), triées par date.
-    Le jour de l'objectif principal est exclu (il a déjà son drapeau) ; nom = titre avant « , » ou « ( »."""
+    Le jour de l'objectif principal est exclu (il a déjà son drapeau) ; nom = titre avant « , » (hors décimale) ou « ( »."""
     out: List[dict] = []
     for s in sessions:
-        item = {"date": s["date"], "name": re.split(r"[,(]", s.get("title") or "")[0].strip() or "Course"}
+        item = {"date": s["date"], "name": re.split(r",(?!\d)|\s\(", s.get("title") or "")[0].strip() or "Course"}
         if item["date"] and item["date"] != race_date and item not in out:
             out.append(item)
     return out

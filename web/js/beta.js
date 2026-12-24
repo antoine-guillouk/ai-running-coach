@@ -219,17 +219,22 @@ export function ribbon(block, summary, { selected = null } = {}) {
     if (d.endsWith("-01")) months.push({ x: X(d), label: `1${NB}${MONTH.format(F.parseDate(d))}` });
   }
   const todayX = X(today);
-  const raceX = raceShown ? X(raceDate) : null;
   const sel = selected ? weeks.find((w) => w.week_start === selected) : null;
   const pct = (x) => `${(x / 10).toFixed(2)}%`;
-  // Courses intermédiaires : deux fanions proches alternent de hauteur pour ne pas se recouvrir.
+  const raceX = raceShown ? X(raceDate) : null;
+  // Courses intermédiaires : étiquette sur l'un des deux niveaux, là où elle ne recouvre ni une autre,
+  // ni celle de l'objectif (niveau haut), ni un mât ; sans place, fanion seul (nom dans la ligne de lecture).
   const tuneUps = ((block && block.tune_ups) || []).filter((r) => r.date >= start && r.date < end);
-  let lastX = -1000, level = 0;
+  const span1000 = (x, w) => (x < 550 ? [x, x + w] : [x - w, x]);
+  const taken = [[], raceX !== null ? [span1000(raceX, 320)] : []];
   const flags = tuneUps.map((r) => {
-    const x = X(r.date);
-    level = x - lastX < 200 ? 1 - level : 0;
-    lastX = x;
-    return `<span class="rk-tuneup${x < 550 ? " is-left" : ""}${level ? " is-high" : ""}" data-vars="--x:${pct(x)}"><span class="rk-tuneup__label" title="${F.esc(r.name)}"><span class="rk-tuneup__name">${F.esc(r.name)}</span> <small>${F.dayShort(r.date)}</small></span></span>`;
+    const x = X(r.date), box = span1000(x, 240);
+    const free = (l, [a, b]) => taken[l].every(([c, d]) => b <= c || a >= d);
+    const level = [0, 1].find((l) => free(l, box) && (l === 0 || free(0, [x, x])));
+    if (level !== undefined) taken[level].push(box);
+    if (level === 1) taken[0].push([x, x]);
+    const label = level === undefined ? "" : `<span class="rk-tuneup__label" title="${F.esc(r.name)}"><span class="rk-tuneup__name">${F.esc(r.name)}</span> <small>${F.dayShort(r.date)}</small></span>`;
+    return `<span class="rk-tuneup${x < 550 ? " is-left" : ""}${level === 1 ? " is-high" : ""}" data-vars="--x:${pct(x)}">${label}</span>`;
   }).join("");
 
   const describe = (w, i) => {
