@@ -222,6 +222,15 @@ export function ribbon(block, summary, { selected = null } = {}) {
   const raceX = raceShown ? X(raceDate) : null;
   const sel = selected ? weeks.find((w) => w.week_start === selected) : null;
   const pct = (x) => `${(x / 10).toFixed(2)}%`;
+  // Courses intermédiaires : deux fanions proches alternent de hauteur pour ne pas se recouvrir.
+  const tuneUps = ((block && block.tune_ups) || []).filter((r) => r.date >= start && r.date < end);
+  let lastX = -1000, level = 0;
+  const flags = tuneUps.map((r) => {
+    const x = X(r.date);
+    level = x - lastX < 200 ? 1 - level : 0;
+    lastX = x;
+    return `<span class="rk-tuneup${x < 550 ? " is-left" : ""}${level ? " is-high" : ""}" data-vars="--x:${pct(x)}"><span class="rk-tuneup__label" title="${F.esc(r.name)}"><span class="rk-tuneup__name">${F.esc(r.name)}</span> <small>${F.dayShort(r.date)}</small></span></span>`;
+  }).join("");
 
   const describe = (w, i) => {
     const bits = [`Semaine du ${F.dayShort(w.week_start)}`];
@@ -232,6 +241,7 @@ export function ribbon(block, summary, { selected = null } = {}) {
       if (w.done && w.week_start <= today) bits.push(`réalisé ${F.hours(w.done.duration_s)}${w.done.partial ? " (en cours)" : ""}`);
       if (w.is_race_week) bits.push("semaine de course");
     }
+    for (const r of tuneUps) if (mondayOf(r.date) === w.week_start) bits.push(`course : ${r.name}, ${F.dayShort(r.date)}`);
     return bits.join(" · ");
   };
   const current = weeks.findIndex((w) => w.week_start <= today && today < F.addDays(w.week_start, 7));
@@ -250,6 +260,7 @@ export function ribbon(block, summary, { selected = null } = {}) {
         ${weeks.slice(1).map((w) => `<line class="rk-profile__tick" x1="${X(w.week_start).toFixed(1)}" y1="${H - 4}" x2="${X(w.week_start).toFixed(1)}" y2="${H}"/>`).join("")}
         <line class="rk-profile__base" x1="0" y1="${H - 0.5}" x2="1000" y2="${H - 0.5}"/>
       </svg>
+      ${flags}
       ${todayShown ? `<span class="rk-pin${todayX < 110 ? " is-start" : todayX > 890 ? " is-end" : ""}" data-vars="--x:${pct(todayX)}"><span class="rk-pin__label">Vous êtes ici</span></span>` : ""}
       ${raceX !== null ? `<span class="rk-finish${raceX < 550 ? " is-left" : ""}" data-vars="--x:${pct(raceX)}"><span class="rk-finish__label" title="${F.esc(raceName)}"><span class="rk-finish__name">${F.esc(raceName)}</span><small>${racePast ? "couru le " : ""}${F.dayShort(raceDate)}</small></span></span>` : ""}
       <div class="rk-profile__hits">${weeks.map((w, i) => `<a class="rk-profile__hit${w.week_start === selected ? " is-selected" : ""}" data-vars="--a:${pct(X(w.week_start))};--w:${pct(X(F.addDays(w.week_start, 7)) - X(w.week_start))}" href="#/semaine?debut=${w.week_start}" data-i="${i}" aria-label="${F.esc(describe(w, i))}"></a>`).join("")}</div>

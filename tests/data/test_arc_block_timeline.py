@@ -168,6 +168,23 @@ class TestApiBlock(unittest.TestCase):
         self.assertEqual((w[0]["target_duration_s"], w[0]["target_duration_from_sessions"]), (3300, True))
         self.assertIsNone(w[1]["target_duration_s"])
 
+    def test_tune_ups_from_race_sessions(self):
+        def race(day, title, **extra):
+            return {"date": day, "sport": "trail", "title": title, "intensity": "race", **extra}
+        for monday, sessions in (
+                ("2027-04-05", [race("2027-04-11", "Trail d'Annecy-Les Glaisins, Le Baret (43 km)")]),
+                ("2027-05-10", [race("2027-05-16", "Mont Aigu (25 km)"), race("2027-05-15", "Abandonnée", status="cancelled"),
+                                {"date": "2027-05-12", "sport": "running", "title": "Footing", "intensity": "endurance"}]),
+                ("2027-06-14", [race("2027-06-19", "Objectif")])):
+            data = {"arc": 1, "kind": "week", "week_start": monday, "location": "X", "sessions": sessions}
+            (self.ws / f"planning/Semaine_{monday}.md").write_text(
+                f"# Semaine\n\n```arc\n{json.dumps(data)}\n```\n", encoding="utf-8")
+        (self.ws / "planning/active_objective.md").write_text(
+            "# Objectif\n\n- **Nom** : Objectif\n- **Date** : 2027-06-19\n", encoding="utf-8")
+        store = S.Store(self.ws, memory=True, today="2026-12-24")
+        self.assertEqual(S.api_block(store, {})["tune_ups"], [
+            {"date": "2027-04-11", "name": "Trail d'Annecy-Les Glaisins"}, {"date": "2027-05-16", "name": "Mont Aigu"}])
+
     def test_no_plan(self):
         store = S.Store(self.ws, memory=True, today="2026-09-30")
         self.assertEqual(S.api_block(store, {})["status"], "no_plan")

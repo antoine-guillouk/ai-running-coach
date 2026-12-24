@@ -183,7 +183,9 @@ Depuis la version 1.4, le tableau de bord s'ouvre sur le design **roadbook** : l
 s'y lit comme le roadbook d'une course. En haut, le **profil du bloc** : une colonne par
 semaine jusqu'au jour de course, la hauteur pour le volume prévu, le plein pour le
 réalisé, les phases en sections et un repère « vous êtes ici ». Survolez ou parcourez-le
-au clavier : chaque semaine se raconte, un clic l'ouvre. Dessous, le jour se lit comme une
+au clavier : chaque semaine se raconte, un clic l'ouvre. Les courses intermédiaires (séances
+d'intensité `race` des fichiers de semaine, hors jour de l'objectif) y ont un petit fanion avec
+leur nom ; une course seulement citée dans l'objectif n'en a pas. Dessous, le jour se lit comme une
 feuille de ravito : le verdict du coach en grand, la séance remplacée barrée, puis le
 bilan du matin en lignes de barrière (valeur, référence, état en forme et en mot, jamais
 la couleur seule).
