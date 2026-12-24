@@ -12,6 +12,7 @@ phase donne une bande « phase inconnue ».
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from datetime import date, timedelta
 from typing import Dict, Iterable, List, Optional
@@ -98,6 +99,17 @@ def select_block(week_starts: List[str], today: date, bridgeable: Iterable[str] 
 def block_bridgeable(weeks: List[dict]) -> List[str]:
     """Lundis des semaines issues du squelette (`week_type` renseigné) — voir `select_block`."""
     return [w["week_start"] for w in weeks if w.get("week_start") and w.get("week_type")]
+
+
+def tune_ups(sessions: List[dict], race_date: Optional[str]) -> List[dict]:
+    """Courses intermédiaires : `sessions` = séances `race` retenues (`date`, `title`), triées par date.
+    Le jour de l'objectif principal est exclu (il a déjà son drapeau) ; nom = titre avant « , » (hors décimale) ou « ( »."""
+    out: List[dict] = []
+    for s in sessions:
+        item = {"date": s["date"], "name": re.split(r",(?!\d)|\s\(", s.get("title") or "")[0].strip() or "Course"}
+        if item["date"] and item["date"] != race_date and item not in out:
+            out.append(item)
+    return out
 
 
 def build(weeks: List[dict], done_by_week: Dict[str, dict], race_date: Optional[str], today: date,
