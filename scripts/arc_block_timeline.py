@@ -101,15 +101,19 @@ def block_bridgeable(weeks: List[dict]) -> List[str]:
     return [w["week_start"] for w in weeks if w.get("week_start") and w.get("week_type")]
 
 
-def tune_ups(sessions: List[dict], race_date: Optional[str]) -> List[dict]:
-    """Courses intermédiaires : `sessions` = séances `race` retenues (`date`, `title`), triées par date.
-    Le jour de l'objectif principal est exclu (il a déjà son drapeau) ; nom = titre avant « , » (hors décimale) ou « ( »."""
+def tune_ups(field: Optional[str], race_date: Optional[str]) -> List[dict]:
+    """Courses intermédiaires du champ de l'objectif actif : « AAAA-MM-JJ Nom ; AAAA-MM-JJ Nom », triées par date.
+    Une entrée sans date ISO en tête est ignorée ; le jour de l'objectif aussi (il a déjà son drapeau)."""
     out: List[dict] = []
-    for s in sessions:
-        item = {"date": s["date"], "name": re.split(r",(?!\d)|\s\(", s.get("title") or "")[0].strip() or "Course"}
-        if item["date"] and item["date"] != race_date and item not in out:
+    for entry in (field or "").split(";"):
+        match = re.match(r"\s*(\d{4}-\d{2}-\d{2})(?!\d)[\s:,—–-]*(.*)", entry)
+        try:
+            item = {"date": date.fromisoformat(match[1]).isoformat(), "name": match[2].strip() or "Course"} if match else None
+        except ValueError:      # date impossible (30 février)
+            continue
+        if item and item["date"] != race_date and item not in out:
             out.append(item)
-    return out
+    return sorted(out, key=lambda r: r["date"])
 
 
 def build(weeks: List[dict], done_by_week: Dict[str, dict], race_date: Optional[str], today: date,
