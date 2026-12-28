@@ -1144,10 +1144,9 @@ def api_block(store: Store, q: dict) -> dict:
     planned = {r["week_start"]: r["planned_s"] for r in store.rows(
         "SELECT week_start, SUM(planned_duration_s) AS planned_s FROM planned_session "
         "WHERE shadowed = 0 AND week_start IS NOT NULL GROUP BY week_start")}
-    obj = store.one("SELECT name, race_date FROM objective WHERE race_date IS NOT NULL ORDER BY source_path LIMIT 1")
+    obj = store.one("SELECT name, race_date, body_md FROM objective WHERE race_date IS NOT NULL ORDER BY source_path LIMIT 1")
     race_date = obj["race_date"] if obj else None
-    races = store.rows("SELECT date, title FROM planned_session WHERE shadowed = 0 AND intensity = 'race' "
-                       "AND IFNULL(status, '') NOT IN ('cancelled', 'moved', 'missed') ORDER BY date, title")
+    races = I.L.parse_bullets(obj["body_md"] or "").get("courses intermediaires") if obj else None
     return {**BT.build(weeks, done, race_date, today, obj["name"] if obj else None, planned),
             "tune_ups": BT.tune_ups(races, race_date)}
 
